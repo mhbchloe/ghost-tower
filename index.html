@@ -78,8 +78,8 @@
     padding:7px 14px;border-radius:12px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:12;white-space:nowrap}
   .tip.on{opacity:1}
 
-  .banner{position:absolute;left:0;right:0;top:34%;text-align:center;pointer-events:none;z-index:14;opacity:0}
-  .banner.on{animation:bn 2.2s ease-out}
+  .banner{position:absolute;left:0;right:0;top:34%;text-align:center;pointer-events:none;z-index:14;opacity:0;cursor:pointer}
+  .banner.on{animation:bn 2.2s ease-out;pointer-events:auto}
   .banner .t{font-size:30px;font-weight:900;letter-spacing:6px;color:#ffd9a0;
     text-shadow:0 0 24px rgba(255,140,60,.7),0 3px 0 rgba(0,0,0,.6)}
   .banner .s{font-size:12px;color:#d8bde8;margin-top:6px;letter-spacing:2px}
@@ -124,6 +124,19 @@
   #modeBtn{position:absolute;right:10px;top:104px;z-index:19;
     padding:6px 11px;border-radius:10px;border:1px solid #5b3f86;background:rgba(24,16,38,.9);
     color:#c9a6ff;font-family:inherit;font-size:11px;font-weight:800;letter-spacing:1px}
+  #intro{position:absolute;inset:0;z-index:46;background:rgba(8,5,12,.97);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;padding:26px}
+  #intro.hidden{display:none}
+  .ititle{font-size:30px;font-weight:900;letter-spacing:10px;color:#ffd9a0;text-shadow:0 0 30px rgba(255,140,60,.5)}
+  .isub{font-size:11px;color:#a890c0;letter-spacing:3px;margin-bottom:8px}
+  .irule{width:100%;background:#1b1425;border:1px solid #33254a;border-radius:12px;padding:11px 14px;
+    font-size:11.5px;color:#cfbde0;line-height:1.95}
+  .irule b{color:#ffd9a0}
+  .ibtn{width:100%;padding:15px;border-radius:40px;border:0;font-family:inherit;font-weight:900;
+    font-size:18px;letter-spacing:3px;margin-top:6px}
+  #introStart{background:#ff9e34;color:#3a1a06}
+  #introResume{background:#2a1f45;color:#d9c6ff;border:1px solid #7a5bd0}
+  #introResume.hidden{display:none}
   #guessBar{position:absolute;left:50%;transform:translateX(-50%);bottom:208px;z-index:17;
     display:none;align-items:center;gap:10px;padding:8px 14px;border-radius:28px;
     background:rgba(20,14,32,.94);border:1px solid #5b3f86;box-shadow:0 8px 22px rgba(0,0,0,.5)}
@@ -135,8 +148,8 @@
   .gbtn.green{background:#1c5a3a;border-color:#6fe0a0}
   #hint{position:absolute;left:50%;top:116px;transform:translateX(-50%);width:332px;
     background:rgba(24,16,38,.96);border:1px solid #6b4f9a;border-radius:14px;padding:10px 14px;
-    opacity:0;transition:opacity .22s;z-index:18;box-shadow:0 8px 24px rgba(0,0,0,.6);cursor:pointer}
-  #hint.on{opacity:1}
+    opacity:0;transition:opacity .22s;z-index:18;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.6);cursor:pointer}
+  #hint.on{opacity:1;pointer-events:auto;cursor:pointer}
   #hint .t{font-size:13px;font-weight:900;color:#ffd9a0;margin-bottom:3px;letter-spacing:2px}
   #hint .d{font-size:11.5px;color:#c9b3d8;line-height:1.6}
   .hintx{font-size:9px;color:#6f5c8a;text-align:right;margin-top:5px;letter-spacing:1px}
@@ -222,6 +235,21 @@
   <div class="fs">打 法 由 你 定</div>
   <div class="fateLine">本局命运：<b id="fateName">—</b><br><span id="fateDesc"></span></div>
   <div id="fateCards"></div>
+</div>
+
+<div id="intro">
+  <div class="ititle">鬼 塔</div>
+  <div class="isub">三 关 爬 塔 · 单 手 可 玩 · 没 有 倒 计 时</div>
+  <div class="irule">
+    <b>走</b>　左下摇杆（或切「指尖」按住地图拖）<br>
+    <b>打</b>　A 挥刀 · B 举盾 · C 用道具 · W 换武器<br>
+    <b>猜灯</b>　贴到鬼面前会弹红/绿：猜中它<b>叛变</b>帮你打别的鬼，猜错它暴怒<br>
+    <b>机关</b>　按 1→2→3 的顺序踩地板，踩错不会清零<br>
+    <b>安全屋</b>　🕯 回血、买东西，也能「撤离」把魂火全带走<br>
+    <b>死了</b>　魂火只带一半。想拿满，就在安全屋主动撤。
+  </div>
+  <button class="ibtn" id="introStart">开 始</button>
+  <button class="ibtn hidden" id="introResume">继 续 上 次</button>
 </div>
 
 <div id="over" class="hidden">
@@ -329,6 +357,43 @@ function bfsField(m, sx, sy){
   }
   return d;
 }
+/* ---------------- 特殊地图：跳房子场 / 捉迷藏房间 ---------------- */
+// 跳房子的格子坐标（11x11 的正中一列，双格在两侧）
+const COURT = [
+  { n:1, x:5, y:7 },
+  { n:2, x:4, y:6 }, { n:3, x:6, y:6 },
+  { n:4, x:5, y:5 },
+  { n:5, x:4, y:4 }, { n:6, x:6, y:4 },
+  { n:7, x:5, y:3 },
+  { n:8, x:5, y:2 }
+];
+
+function genCourtMap(){
+  const m = Array.from({ length: T }, () => new Array(T).fill(1));
+  for(let y = 1; y < T - 1; y++) for(let x = 1; x < T - 1; x++) m[y][x] = 0;
+  // 四根柱子，把场地框出来
+  for(const [x, y] of [[2,2],[8,2],[2,8],[8,8]]) m[y][x] = 1;
+  return m;
+}
+
+function genRoomsMap(){
+  const m = Array.from({ length: T }, () => new Array(T).fill(1));
+  // 四间房：左上/右上/左下/右下，各 4x4
+  const rooms = [[1,1],[6,1],[1,6],[6,6]];
+  for(const [rx, ry] of rooms)
+    for(let y = ry; y < ry + 4; y++)
+      for(let x = rx; x < rx + 4; x++) m[y][x] = 0;
+  // 中间的十字墙 + 门洞
+  m[5][5] = 0;
+  m[5][2] = 0; m[5][8] = 0;   // 横向走廊的门
+  m[2][5] = 0; m[8][5] = 0;   // 纵向走廊的门
+  // 把两面墙连起来（除了门洞）
+  for(let i = 1; i < T - 1; i++){
+    if(m[5][i] === 1) m[5][i] = 1;
+    if(m[i][5] === 1) m[i][5] = 1;
+  }
+  return m;
+}
 function genMap(){
   // 真正的迷宫：先全墙，再用"递归回溯"在 4×4 的格子里打通，最后拆掉部分墙形成回路
   const m = Array.from({length:T}, () => new Array(T).fill(1));
@@ -365,25 +430,36 @@ function genMap(){
 
 /* ---------------- 三关 ---------------- */
 const LEVELS = [
-  // goal: 'key' 找钥匙 / 'plates' 按顺序踩机关 / 'boss' 打死守塔人
+  // goal: 'key' 找钥匙 / 'plates' 踩机关 / 'hop' 跳房子 / 'boss' 打守塔人
+  // 新增机制按关递进：木头人(4) → 跳房子(6) → 捉迷藏(7)
   { name:'第 一 关 · 地 窖',   sub:'拿到钥匙，找到出口', goal:'key',
     hp:1.0, dmg:8,  spd:0.92, ghosts:2, armored:0, ambush:0, plates:0, boss:0 },
   { name:'第 二 关 · 机 关 层', sub:'按 1→2→3 踩亮地板，踩错不会清零', goal:'plates',
-    hp:1.5, dmg:11, spd:0.96, ghosts:3, armored:1, ambush:0, plates:3, boss:0 },
+    hp:1.4, dmg:10, spd:0.95, ghosts:3, armored:1, ambush:0, plates:3, boss:0 },
   { name:'第 三 关 · 守 塔 人', sub:'它倒下，门才会开', goal:'boss',
-    hp:2.0, dmg:14, spd:1.00, ghosts:3, armored:1, ambush:1, plates:0, boss:1 },
-  { name:'第 四 关 · 回 廊',   sub:'鬼变多了，也变快了', goal:'key',
-    hp:2.6, dmg:16, spd:1.04, ghosts:6, armored:2, ambush:1, plates:0, boss:0 },
-  { name:'第 五 关 · 双 门',   sub:'按 1→2→3→4 踩亮地板，踩错不会清零', goal:'plates',
-    hp:3.1, dmg:18, spd:1.08, ghosts:4, armored:2, ambush:2, plates:4, boss:0 },
-  { name:'第 六 关 · 塔 顶',   sub:'守塔人的主人', goal:'boss',
-    hp:3.8, dmg:20, spd:1.12, ghosts:5, armored:2, ambush:2, plates:0, boss:1 }
+    hp:1.8, dmg:12, spd:0.98, ghosts:3, armored:1, ambush:1, plates:0, boss:1 },
+  { name:'第 四 关 · 木 头 人', sub:'眼睛睁开时，你不能动', goal:'key', statue:true,
+    hp:2.2, dmg:14, spd:1.00, ghosts:4, armored:1, ambush:1, plates:0, boss:0 },
+  { name:'第 五 关 · 回 廊',   sub:'鬼变多了，也变快了', goal:'key',
+    hp:2.6, dmg:15, spd:1.04, ghosts:6, armored:2, ambush:1, plates:0, boss:0 },
+  { name:'第 六 关 · 跳 房 子', sub:'石头压住 2 号，跳过去：1→3→4', goal:'hop', hop:8, mapType:'court',
+    hp:2.9, dmg:16, spd:1.06, ghosts:4, armored:2, ambush:1, plates:0, boss:0 },
+  { name:'第 七 关 · 捉 迷 藏', sub:'躲到墙后，别让它看见你', goal:'key', mapType:'rooms', seekers:2,
+    hp:3.2, dmg:17, spd:1.09, ghosts:4, armored:2, ambush:1, plates:0, boss:0 },
+  { name:'第 八 关 · 塔 顶',   sub:'守塔人的主人', goal:'boss', statue:true,
+    hp:3.7, dmg:19, spd:1.12, ghosts:5, armored:2, ambush:2, plates:0, boss:1 }
 ];
 
 function genFloor(){
-  map = genMap();
+  const MT = (LEVELS[Math.min(LEVELS.length - 1, S.floor - 1)].mapType) || 'maze';
+  map = MT === 'court' ? genCourtMap() : MT === 'rooms' ? genRoomsMap() : genMap();
   const L = LEVELS[Math.min(LEVELS.length - 1, S.floor - 1)];
-  const cells = openCells(map).filter(c => !(c.x === START.x && c.y === START.y));
+  let cells = openCells(map).filter(c => !(c.x === START.x && c.y === START.y));
+  if(MT === 'court'){
+    const ban = new Set(COURT.map(c => c.x + ',' + c.y));
+    ban.add('5,1'); ban.add('5,9');
+    cells = cells.filter(c => !ban.has(c.x + ',' + c.y));
+  }
   const field = bfsField(map, START.x, START.y);
 
   const shuffled = cells.slice().sort(() => Math.random() - .5);
@@ -393,7 +469,8 @@ function genFloor(){
   const pickCell = () => ordered[pi++] || { x: START.x, y: START.y };
 
   items = []; ghosts = []; fx = [];
-  S.bag = []; S.wave = null; S.plateNext = 0; touchTarget = null; touchKey = -1; S.shopBuys = 0; S.bossDead = false; S.plateLock = false;
+  S.bag = []; S.wave = null; S.plateNext = 0; S.hopMode = L.goal === 'hop';
+  S.statue = L.statue ? { phase: 'away', t: 3.2, exp: 0, flash: 0 } : null; touchTarget = null; touchKey = -1; S.shopBuys = 0; S.bossDead = false; S.plateLock = false;
 
   // ---------- 安全屋 ----------
   const nearCells = cells.filter(c => { const d = field[c.y][c.x]; return d >= 2 && d <= 4; });
@@ -406,20 +483,41 @@ function genFloor(){
 
   // ---------- 出口 ----------
   const ex = pickCell();
-  items.push({ type:'exit', x:ex.x + .5, y:ex.y + .5 });
+  if(MT === 'court') items.push({ type:'exit', x:5.5, y:1.5 });
+  else items.push({ type:'exit', x:ex.x + .5, y:ex.y + .5 });
 
   // ---------- 怪 ----------
   for(let i = 0; i < L.ghosts; i++) ghosts.push(makeGhost('ghost', pickCell()));
   for(let i = 0; i < L.armored; i++) ghosts.push(makeGhost('armored', pickCell()));
   for(let i = 0; i < L.ambush; i++) ghosts.push(makeGhost('ambush', pickCell()));
   if(L.boss) ghosts.push(makeGhost('boss', pickCell()));
+  // 捉迷藏：会看人的寻找者
+  for(let i = 0; i < (L.seekers || 0); i++) ghosts.push(makeGhost('seeker', pickCell()));
+  // 藏在暗处的鬼，靠近才现身
+  for(let i = 0; i < (L.hidden || 0); i++){
+    const hg = makeGhost('ghost', pickCell());
+    hg.hidden = true; hg.alpha = 0;
+    ghosts.push(hg);
+  }
 
   if(L.goal === 'key' && ghosts.length) ghosts[ri(0, ghosts.length - 1)].hasKey = true;
 
-  // ---------- 机关地板 ----------
-  for(let n = 1; n <= L.plates; n++){
-    const c = pickCell();
-    items.push({ type:'plate', n, x:c.x + .5, y:c.y + .5 });
+  // ---------- 机关地板 / 跳房子 ----------
+  if(MT === 'court'){
+    // 跳房子：格子画在场上，石头随机丢到 2~7 号
+    const stoneN = 2 + Math.floor(Math.random() * 6);
+    for(const c of COURT){
+      items.push({ type:'plate', n: c.n, x: c.x + .5, y: c.y + .5, stone: c.n === stoneN });
+    }
+    S.hopNeed = COURT.length - 1;
+    S.stoneN = stoneN;
+    banner('石 头 落 在 ' + stoneN + ' 号', '那 格 不 能 踩');
+  } else {
+    const nPlates = L.plates || L.hop || 0;
+    for(let n = 1; n <= nPlates; n++){
+      const c = pickCell();
+      items.push({ type:'plate', n, x:c.x + .5, y:c.y + .5 });
+    }
   }
 
   // ---------- 补给 ----------
@@ -434,10 +532,15 @@ function genFloor(){
     items.push({ type:'bag', kind: bp[ri(0, bp.length-1)], x:c.x+.5, y:c.y+.5 });
   }
 
-  P = { x: START.x + .5, y: START.y + .5, facing: -Math.PI/2, guarding: false, swing: 0 };
+  P = MT === 'court'
+    ? { x: 5.5, y: 9.5, facing: -Math.PI/2, guarding: false, swing: 0 }
+    : { x: START.x + .5, y: START.y + .5, facing: -Math.PI/2, guarding: false, swing: 0 };
   S.invuln = 0; S.frozen = 0;
 
   banner(L.name, L.sub);
+  if(L.statue) firstTime('statue');
+  if(L.goal === 'hop') firstTime('hop');
+  if(L.hidden) firstTime('hidden');
 }
 
 function makeGhost(kind, cell){
@@ -449,6 +552,7 @@ function makeGhost(kind, cell){
   if(kind === 'ghost')        g = { ...base, hp: Math.round(28*hpS), spd: CFG.GHOST_SPD*spdMul, dmg: Math.max(4, dmg-2), icon: '👻' };
   else if(kind === 'armored') g = { ...base, hp: Math.round(78*hpS), spd: CFG.GHOST_SPD*0.82*spdMul, dmg: dmg, icon: '🧟', armored: true };
   else if(kind === 'ambush')  g = { ...base, hp: Math.round(26*hpS), spd: CFG.AMB_SPD*spdMul, dmg: dmg+8, icon: '💀', alpha: .3, state: 'hide' };
+  else if(kind === 'seeker')  g = { ...base, hp: Math.round(48*hpS), spd: 1.9*spdMul, dmg: dmg, icon: '👁️', seeker: true, alert: 0 };
   else if(kind === 'boss')    g = { ...base, hp: 300, spd: CFG.BOSS_SPD*spdMul, dmg: dmg+6, icon: '😈' };
   else                        g = { ...base, hp: Math.round(55*hpS), spd: CFG.ELITE_SPD*spdMul, dmg: dmg, icon: '👹' };
   g.hpMax = g.hp;
@@ -503,6 +607,36 @@ const WEAPONS = [
     cd:0.72, range:1.35, arc:1.60, dmg:38, spd:0.94 }
 ];
 
+/* ---------------- 进度存档（按关卡存） ---------------- */
+const RUN_KEY = 'gt_run';
+function saveRunState(){
+  if(!S || S.over) return;
+  try{
+    localStorage.setItem(RUN_KEY, JSON.stringify({
+      floor: S.floor, hp: Math.round(S.hp), hpMax: S.hpMax, gold: S.gold, keys: S.keys,
+      shield: S.shield, soul: S.soul, kills: S.kills, wi: S.wi, fate: S.fate
+    }));
+  }catch(e){}
+}
+function loadRunState(){
+  try{ return JSON.parse(localStorage.getItem(RUN_KEY) || 'null'); }catch(e){ return null; }
+}
+function clearRunState(){
+  try{ localStorage.removeItem(RUN_KEY); }catch(e){}
+}
+function resumeRun(){
+  const d = loadRunState();
+  if(!d) return;
+  const wid = (WEAPONS[d.wi] || WEAPONS[0]).id;
+  newRun(d.fate, wid);
+  S.floor = Math.max(1, d.floor | 0);
+  S.hp = d.hp; S.hpMax = d.hpMax;
+  S.gold = d.gold | 0; S.keys = d.keys | 0; S.shield = d.shield | 0;
+  S.soul = d.soul | 0; S.kills = d.kills | 0;
+  genFloor();
+  updateHUD();
+  banner('继 续 · 第 ' + S.floor + ' 关', '');
+}
 /* ---------------- 开局 ---------------- */
 function newRun(fateId, weaponId){
   const bonusHp = META.up.hp ? 25 : 0;
@@ -532,6 +666,7 @@ function newRun(fateId, weaponId){
   $('over').classList.add('hidden');
   updateHUD();
   setTimeout(() => banner('本局命运：' + f.name, f.desc), 900);
+  const introEl = $('intro'); if(introEl) introEl.classList.add('hidden');
 }
 
 /* ---------------- 换武器 ---------------- */
@@ -575,23 +710,76 @@ function canvasPos(e){
 }
 cv.addEventListener('pointerdown', e => {
   if(ctrlMode !== 'touch') return;
-  cv.setPointerCapture(e.pointerId);
   touchTarget = canvasPos(e);
+  try { cv.setPointerCapture(e.pointerId); } catch(err) {}
 });
 cv.addEventListener('pointermove', e => {
   if(ctrlMode !== 'touch' || !touchTarget) return;
   touchTarget = canvasPos(e);
 });
-cv.addEventListener('pointerup', () => { touchTarget = null; });
+cv.addEventListener('pointerup', () => { /* 保留目标，让它自己走过去 */ });
 cv.addEventListener('pointercancel', () => { touchTarget = null; });
+
+// 手指落在墙里时，自动吸到最近的可走格（否则迷宫里一多半地方"点了没反应"）
+function nearestOpen(tx, ty){
+  if(tx >= 0 && ty >= 0 && tx < T && ty < T && !solidAt(tx + .5, ty + .5)) return { x: tx, y: ty };
+  for(let r = 1; r <= 3; r++){
+    let best = null, bd = 1e9;
+    for(let y = ty - r; y <= ty + r; y++){
+      for(let x = tx - r; x <= tx + r; x++){
+        if(x < 0 || y < 0 || x >= T || y >= T) continue;
+        if(solidAt(x + .5, y + .5)) continue;
+        const d = Math.abs(x - tx) + Math.abs(y - ty);
+        if(d < bd){ bd = d; best = { x, y }; }
+      }
+    }
+    if(best) return best;
+  }
+  return null;
+}
+
+// 视线通畅？用于"直接朝手指走"，不通再绕路
+// 注意：要按小人的身体宽度取三条平行线，只测中心线会在拐角卡住
+function lineClear(x0, y0, x1, y1){
+  const d = Math.hypot(x1 - x0, y1 - y0);
+  const steps = Math.max(1, Math.ceil(d / 0.12));
+  for(let i = 1; i <= steps; i++){
+    const t = i / steps;
+    if(solidAt(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t)) return false;
+  }
+  return true;
+}
+function losClear(x0, y0, x1, y1){
+  const dx = x1 - x0, dy = y1 - y0;
+  const d = Math.hypot(dx, dy) || 1;
+  const nx = -dy / d * 0.24, ny = dx / d * 0.24;
+  return lineClear(x0, y0, x1, y1) &&
+         lineClear(x0 + nx, y0 + ny, x1 + nx, y1 + ny) &&
+         lineClear(x0 - nx, y0 - ny, x1 - nx, y1 - ny);
+}
 
 function touchDir(){
   if(!touchTarget) return null;
-  const tx = Math.floor(touchTarget.x), ty = Math.floor(touchTarget.y);
-  if(tx < 0 || ty < 0 || tx >= T || ty >= T) return null;
-  if(solidAt(tx + .5, ty + .5)) return null;
+
+  // 1) 手指就在附近 / 直线可达 —— 直接贴着手指走，精确到 0.1 格
+  const gxr = touchTarget.x, gyr = touchTarget.y;
+  const dxr = gxr - P.x, dyr = gyr - P.y;
+  const dr = Math.hypot(dxr, dyr);
+  if(dr < 0.10){ touchTarget = null; return null; }
+  if(losClear(P.x, P.y, gxr, gyr)) return { x: dxr / dr, y: dyr / dr };
+
+  // 2) 被墙挡住 —— 找最近的可走格，绕过去
+  let tx = Math.floor(gxr), ty = Math.floor(gyr);
+  const open = nearestOpen(tx, ty);
+  if(!open) return null;
+  tx = open.x; ty = open.y;
   const cx = Math.floor(P.x), cy = Math.floor(P.y);
-  if(tx === cx && ty === cy) return null;
+  if(tx === cx && ty === cy){
+    const dx0 = (tx + .5) - P.x, dy0 = (ty + .5) - P.y;
+    const d0 = Math.hypot(dx0, dy0);
+    if(d0 < 0.22){ touchTarget = null; return null; }
+    return { x: dx0/d0, y: dy0/d0 };
+  }
   const k = tx * 100 + ty;
   if(k !== touchKey){ touchField = bfsField(map, tx, ty); touchKey = k; }
   if(touchField[cy][cx] < 0) return null;
@@ -638,8 +826,16 @@ function collectInput(){
   if(KEY['ArrowRight'] || KEY['d'] || KEY['D']) dx += 1;
   if(KEY['ArrowUp'] || KEY['w'] || KEY['W']) dy -= 1;
   if(KEY['ArrowDown'] || KEY['s'] || KEY['S']) dy += 1;
-  if(dx || dy){ const m = Math.hypot(dx, dy); INPUT.dx = dx/m; INPUT.dy = dy/m; }
-  else { INPUT.dx = stickVec.x; INPUT.dy = stickVec.y; }
+  if(ctrlMode === 'touch'){
+    const d = touchDir();
+    INPUT.dx = d ? d.x : 0;
+    INPUT.dy = d ? d.y : 0;
+  } else if(dx || dy){
+    const m = Math.hypot(dx, dy);
+    INPUT.dx = dx / m; INPUT.dy = dy / m;
+  } else {
+    INPUT.dx = stickVec.x; INPUT.dy = stickVec.y;
+  }
   INPUT.guard = guardBtn || !!(KEY['k'] || KEY['K']);
 }
 document.addEventListener('keydown', e => {
@@ -767,8 +963,8 @@ function hitGhost(g, dmg, fromAlly){
   }
 }
 
-function hurt(dmg, src){
-  if(S.invuln > 0 || S.over) return;
+function hurt(dmg, src, force){
+  if((S.invuln > 0 && !force) || S.over) return;
   S.lastHitBy = src || S.lastHitBy || 'ghost';
   const real = dmg + S.taken;
   S.hp -= real;
@@ -839,6 +1035,36 @@ function tryGuess(color){
   updateHUD();
 }
 
+/* ---------------- 木头人 ---------------- */
+const STATUE = { away: 3.4, warn: 1.0, look: 2.4 };
+function updateStatue(dt){
+  const W = S.statue;
+  if(!W) return;
+  W.t -= dt;
+  if(W.t <= 0){
+    if(W.phase === 'away'){ W.phase = 'warn'; W.t = STATUE.warn; }
+    else if(W.phase === 'warn'){ W.phase = 'look'; W.t = STATUE.look; W.exp = 0; }
+    else { W.phase = 'away'; W.t = STATUE.away; W.exp = 0; }
+  }
+  if(W.flash > 0) W.flash -= dt;
+  if(W.phase === 'look'){
+    if(S.moved > 0.6){
+      W.exp += dt * 75;
+      if(W.exp >= 100){
+        W.exp = 0; W.flash = 0.4;
+        W.t = Math.max(W.t, 1.4);
+        shakeStage();
+        S.lastHitBy = 'statue';
+        hurt(14, 'statue', true);
+        tip('木头人：不许动！');
+      }
+    } else {
+      W.exp = Math.max(0, W.exp - dt * 120);
+    }
+  } else {
+    W.exp = Math.max(0, W.exp - dt * 200);
+  }
+}
 /* ---------------- 更新 ---------------- */
 function moveEntity(e, vx, vy, dt, r){
   const nx = e.x + vx * dt;
@@ -854,6 +1080,13 @@ function updatePlayer(dt){
   const dx = INPUT.dx, dy = INPUT.dy;
   const len = Math.hypot(dx, dy);
   S.moved = 0;
+
+  // 指尖模式：贴着墙够不到目标时，别一直原地磨，0.45 秒就放弃
+  if(ctrlMode === 'touch' && touchTarget){
+    if(S.movedPrev < 0.25) S.touchStuck = (S.touchStuck || 0) + dt;
+    else S.touchStuck = 0;
+    if(S.touchStuck > 0.45){ touchTarget = null; S.touchStuck = 0; }
+  }
   if(len > 0.01){
     const spd = (S.guarding ? CFG.GUARD_SPEED : CFG.SPEED) * S.spd;
     const bx = P.x, by = P.y;
@@ -862,6 +1095,7 @@ function updatePlayer(dt){
     P.facing = Math.atan2(dy, dx);
   }
   if(P.swing > 0) P.swing -= dt;
+  S.movedPrev = S.moved;
   S.atkCd = Math.max(0, S.atkCd - dt);
   S.invuln = Math.max(0, S.invuln - dt);
   S.hurtFlash = Math.max(0, S.hurtFlash - dt);
@@ -905,23 +1139,45 @@ function updatePlayer(dt){
     updateHUD();
   }
 
-  // 机关地板：按 1 → 2 → 3 的顺序踩
-  for(const it of items){
-    if(it.type !== 'plate') continue;
-    if(dist(it, P) > 0.5) continue;
-    if(it.n === S.plateNext + 1){
-      S.plateNext = it.n;
-      firstTime('plate');
-      tip('机关 ' + S.plateNext + '/' + curLevel().plates);
-      if(S.plateNext >= curLevel().plates){
-        banner('门 开 了', '出 口 在 闪');
-        S.soul += 10;
+  // 机关地板 / 跳房子
+  // 跳房子按真实规则：石头压在某一格上，那一格不能踩，要跳过去
+  {
+    const seq = S.hopMode
+      ? items.filter(i => i.type === 'plate' && !i.stone).map(i => i.n).sort((a, b) => a - b)
+      : null;
+    const total = S.hopMode ? seq.length : curLevel().plates;
+
+    for(const it of items){
+      if(it.type !== 'plate') continue;
+      if(dist(it, P) > 0.5) continue;
+
+      if(it.stone){
+        if(!S.plateLock){
+          S.plateLock = true;
+          tip('有石头压着，这块不能踩');
+          hurt(8, 'plate');
+          setTimeout(() => { S.plateLock = false; }, 900);
+        }
+        continue;
       }
-    } else if(it.n > S.plateNext + 1 && !S.plateLock){
-      // 踩到还没轮到的板子：不清零、不扣血，只提醒
-      S.plateLock = true;
-      tip('顺序不对，先踩 ' + (S.plateNext + 1));
-      setTimeout(() => { S.plateLock = false; }, 900);
+
+      const want = S.hopMode ? seq[S.plateNext] : S.plateNext + 1;
+      if(it.n === want){
+        S.plateNext++;
+        firstTime('plate');
+        tip((S.hopMode ? '跳房子 ' : '机关 ') + S.plateNext + '/' + total);
+        if(S.plateNext >= total){
+          banner('门 开 了', '出 口 在 闪');
+          S.soul += 10;
+        }
+      } else if(S.hopMode && seq.indexOf(it.n) > -1 && seq.indexOf(it.n) < S.plateNext){
+        // 已经跳过的格子，再踩一次不算错，直接忽略
+      } else if(!S.plateLock){
+        S.plateLock = true;
+        if(S.hopMode){ S.plateNext = Math.max(0, S.plateNext - 1); tip('踩错了，退回一格'); }
+        else tip('顺序不对，先踩 ' + want);
+        setTimeout(() => { S.plateLock = false; }, 900);
+      }
     }
   }
 
@@ -942,7 +1198,7 @@ function updatePlayer(dt){
       S.floor++;
       S.soul += 20;
       if(S.floor > LEVELS.length){ S.won = true; end('win'); return; }
-      genFloor(); updateHUD();
+      genFloor(); updateHUD(); saveRunState();
     }
   }
 }
@@ -952,12 +1208,14 @@ function exitOpen(){
   const L = curLevel();
   if(L.goal === 'key') return S.keys > 0;
   if(L.goal === 'plates') return S.plateNext >= L.plates;
+  if(L.goal === 'hop') return S.plateNext >= (S.hopNeed || (L.hop || 0));
   return S.bossDead;
 }
 function exitHint(){
   const L = curLevel();
   if(L.goal === 'key') return '需要一把钥匙';
   if(L.goal === 'plates') return '机关 ' + S.plateNext + '/' + L.plates + '，按 1→2→3 踩';
+  if(L.goal === 'hop') return '跳房子 ' + S.plateNext + '/' + (L.hop||0) + '，按顺序跳';
   return '守塔人还活着';
 }
 
@@ -1034,6 +1292,36 @@ function updateGhosts(dt){
       continue;
     }
 
+    // 捉迷藏的寻找者：看得见你就追，躲到墙后就丢
+    if(g.seeker){
+      const dd = dist(g, P);
+      const see = dd < 5.2 && losClear(g.x, g.y, P.x, P.y);
+      if(see) g.alert = 1.6; else g.alert = Math.max(0, (g.alert || 0) - dt);
+      g.seeYou = see;
+
+      if(g.alert > 0){
+        const ang = Math.atan2(P.y - g.y, P.x - g.x);
+        const sp = (g.spd || 1.9) * (see ? 1 : 0.8);
+        moveEntity(g, Math.cos(ang) * sp, Math.sin(ang) * sp, dt, 0.26);
+        g.alpha = 1;
+      } else {
+        const hx = g.home.x + .5, hy = g.home.y + .5;
+        const hd = Math.hypot(hx - g.x, hy - g.y);
+        if(hd > 0.25){
+          const ang = Math.atan2(hy - g.y, hx - g.x);
+          moveEntity(g, Math.cos(ang) * 1.1, Math.sin(ang) * 1.1, dt, 0.26);
+        }
+        g.alpha = 0.7;
+      }
+      continue;
+    }
+
+    if(g.hidden){
+      if(dist(g, P) > 2.2){ g.alpha = 0; continue; }
+      g.hidden = false; g.alpha = 1;
+      shakeStage();
+      fx.push({ x:g.x, y:g.y, t:0, life:1.0, text:'!', color:'#ff9aa8', vy:-.9 });
+    }
     if(g === S.guessOn){ g.alpha = .85; continue; }   // 停下来等你选
     if(g.passT > 0){ g.passT -= dt; g.alpha = .5; continue; }
     if(g.enragedT > 0) g.enragedT -= dt;
@@ -1069,6 +1357,15 @@ function updateGhosts(dt){
     }
 
     const boss = g.kind === 'boss';
+    if(boss){
+      g.slamT -= dt;
+      if(g.slamPhase === 0 && g.slamT <= 0 && d < 3.4){ g.slamPhase = 1; g.slamT = 0.75; }
+      else if(g.slamPhase === 1 && g.slamT <= 0){
+        g.slamPhase = 0; g.slamT = 3.6;
+        if(dist(g, P) < 2.6) hurt(16, 'boss', true);   // 震地是规则伤害：要么躲出圈，要么挨
+        shakeStage();
+      }
+    }
     const leash = boss ? 99 : CFG.LEASH;
     const aggro = boss ? 99 : CFG.AGGRO;
     const homeD = Math.hypot(g.x - (g.home.x + .5), g.y - (g.home.y + .5));
@@ -1149,6 +1446,81 @@ function updateFx(dt){
 }
 
 /* ---------------- 渲染 ---------------- */
+/* ---------------- 立体小人（纯代码绘制，无素材） ---------------- */
+function drawHero(px, py, ts){
+  const t = performance.now() / 1000;
+  const moving = S.moved > 0.6;
+  const bob = moving ? Math.sin(t * 16) * ts * 0.035 : Math.sin(t * 2) * ts * 0.012;
+  const r = ts * 0.34;
+  const cx = px, cy = py + bob;
+
+  // 地面投影
+  ctx.beginPath();
+  ctx.ellipse(px, py + r * 0.80, r * 0.82, r * 0.30, 0, 0, 7);
+  ctx.fillStyle = 'rgba(0,0,0,.42)';
+  ctx.fill();
+
+  // 披风（朝身后飘）
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(P.facing);
+  const cg = ctx.createLinearGradient(-r * 1.4, 0, 0, 0);
+  cg.addColorStop(0, '#16244a');
+  cg.addColorStop(1, '#40639f');
+  ctx.beginPath();
+  ctx.moveTo(-r * 0.15, -r * 0.75);
+  ctx.quadraticCurveTo(-r * 1.5, -r * 0.25, -r * 1.15, r * 0.55);
+  ctx.quadraticCurveTo(-r * 0.5, r * 0.35, -r * 0.15, r * 0.7);
+  ctx.closePath();
+  ctx.fillStyle = cg;
+  ctx.fill();
+  ctx.restore();
+
+  // 身体：胶囊 + 立体渐变
+  const bg = ctx.createLinearGradient(cx - r * 0.7, cy - r * 0.4, cx + r * 0.7, cy + r * 0.8);
+  bg.addColorStop(0, '#a8c8ff');
+  bg.addColorStop(0.45, '#5b86dd');
+  bg.addColorStop(1, '#1f3568');
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + r * 0.18, r * 0.56, r * 0.66, 0, 0, 7);
+  ctx.fillStyle = bg;
+  ctx.fill();
+
+  // 腰带
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + r * 0.32, r * 0.50, r * 0.12, 0, 0, 7);
+  ctx.fillStyle = 'rgba(18,24,46,.55)';
+  ctx.fill();
+
+  // 头：球体渐变
+  const hy = cy - r * 0.52;
+  const hg = ctx.createRadialGradient(cx - r * 0.2, hy - r * 0.2, r * 0.05, cx, hy, r * 0.55);
+  hg.addColorStop(0, '#fff2dd');
+  hg.addColorStop(0.55, '#f2c99b');
+  hg.addColorStop(1, '#a9703f');
+  ctx.beginPath();
+  ctx.arc(cx, hy, r * 0.46, 0, 7);
+  ctx.fillStyle = hg;
+  ctx.fill();
+
+  // 头盔
+  ctx.beginPath();
+  ctx.arc(cx, hy, r * 0.47, Math.PI * 1.02, Math.PI * 1.98);
+  ctx.fillStyle = '#3a5aa8';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(cx - r * 0.16, hy - r * 0.30, r * 0.13, r * 0.07, -0.5, 0, 7);
+  ctx.fillStyle = 'rgba(255,255,255,.62)';
+  ctx.fill();
+
+  // 边缘光
+  ctx.beginPath();
+  ctx.arc(cx, hy, r * 0.46, Math.PI * 0.9, Math.PI * 1.6);
+  ctx.strokeStyle = 'rgba(190,220,255,.55)';
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+}
+
 function render(){
   const w = cv.clientWidth, h = cv.clientHeight;
   if(!w || !h) return;
@@ -1198,6 +1570,26 @@ function render(){
     }
   }
 
+  // 木头人的眼睛
+  if(S.statue){
+    const W = S.statue;
+    const col = W.phase === 'look' ? '#ff4d5e' : W.phase === 'warn' ? '#ffc93b' : '#6f8fbf';
+    const cx = w/2, cy = 22, rr = 12;
+    ctx.beginPath(); ctx.arc(cx, cy, rr, 0, 7);
+    ctx.globalAlpha = .9; ctx.fillStyle = col; ctx.fill(); ctx.globalAlpha = 1;
+    ctx.fillStyle = '#12101a';
+    if(W.phase === 'look'){ ctx.beginPath(); ctx.arc(cx, cy, rr*0.46, 0, 7); ctx.fill(); }
+    else if(W.phase === 'warn'){ ctx.fillRect(cx - rr*0.7, cy - 3, rr*1.4, 6); }
+    else { ctx.fillRect(cx - rr*0.7, cy - 1.5, rr*1.4, 3); }
+    if(W.phase === 'look' && W.exp > 0){
+      const bw = 120;
+      ctx.fillStyle = 'rgba(0,0,0,.65)';
+      ctx.fillRect(cx - bw/2, cy + rr + 6, bw, 4);
+      ctx.fillStyle = '#ff4d5e';
+      ctx.fillRect(cx - bw/2, cy + rr + 6, bw * Math.min(1, W.exp/100), 4);
+    }
+  }
+
   // 物品
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   for(const it of items){
@@ -1220,6 +1612,15 @@ function render(){
       continue;
     }
 
+    if(it.type === 'plate' && it.stone){
+      ctx.beginPath(); ctx.arc(px, py, ts*0.36, 0, 7);
+      ctx.fillStyle = 'rgba(58,52,44,.95)'; ctx.fill();
+      ctx.strokeStyle = '#8a7a5a'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.font = 'bold ' + Math.round(ts*.38) + 'px sans-serif';
+      ctx.fillStyle = '#c9bda0';
+      ctx.fillText('石', px, py);
+      continue;
+    }
     if(it.type === 'plate'){
       const done = S.plateNext >= it.n;
       const next = S.plateNext + 1 === it.n;
@@ -1299,6 +1700,26 @@ function render(){
     ctx.fillText(g.icon, px, py);
     ctx.globalAlpha = 1;
 
+    if(g.kind === 'boss' && g.slamPhase === 1){
+      const kk = 1 - Math.max(0, g.slamT) / 0.75;
+      ctx.beginPath(); ctx.arc(px, py, 2.6*ts*k, 0, 7);
+      ctx.fillStyle = 'rgba(255,60,80,.16)'; ctx.fill();
+      ctx.beginPath(); ctx.arc(px, py, 2.6*ts, 0, 7);
+      ctx.strokeStyle = 'rgba(255,60,80,.75)'; ctx.lineWidth = 3; ctx.stroke();
+    }
+    if(g.seeker && g.seeYou){
+      ctx.beginPath();
+      ctx.moveTo(px, py);
+      ctx.lineTo(P.x * ts, P.y * ts);
+      ctx.strokeStyle = 'rgba(255,60,80,.55)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 4]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.font = 'bold 15px sans-serif';
+      ctx.fillStyle = '#ff5b6b';
+      ctx.fillText('!', px, py - r * 1.5);
+    }
     if(g.armored){
       ctx.beginPath(); ctx.arc(px, py, r*1.18, 0, 7);
       ctx.strokeStyle = 'rgba(200,212,235,.55)'; ctx.lineWidth = 2;
@@ -1355,9 +1776,10 @@ function render(){
   ctx.restore();
 
   ctx.font = `${Math.round(ts*.58)}px "Segoe UI Emoji",sans-serif`;
+  ctx.save();
   ctx.globalAlpha = S.invuln > 0 ? (Math.sin(performance.now()/60) > 0 ? 1 : .35) : 1;
-  ctx.fillText('🧙', px, py);
-  ctx.globalAlpha = 1;
+  drawHero(px, py, ts);
+  ctx.restore();
 
   if(S.guarding){
     ctx.beginPath();
@@ -1384,6 +1806,12 @@ function render(){
     ctx.globalAlpha = 1;
   }
 
+  if(typeof ctrlMode !== 'undefined' && ctrlMode === 'touch' && touchTarget){
+    const mx = touchTarget.x*ts, my = touchTarget.y*ts;
+    ctx.beginPath(); ctx.arc(mx, my, ts*0.34, 0, 7);
+    ctx.strokeStyle = 'rgba(150,215,255,.55)'; ctx.lineWidth = 2;
+    ctx.setLineDash([3,4]); ctx.stroke(); ctx.setLineDash([]);
+  }
   if(S.hurtFlash > 0){
     ctx.fillStyle = `rgba(220,30,50,${S.hurtFlash*0.55})`;
     ctx.fillRect(0, 0, w, h);
@@ -1417,6 +1845,7 @@ function updateHUD(){
   const _L = curLevel();
   if(_L.goal === 'key') tag.textContent = S.keys > 0 ? '有钥匙' : '找钥匙';
   else if(_L.goal === 'plates') tag.textContent = '机关 ' + S.plateNext + '/' + _L.plates;
+  else if(_L.goal === 'hop') tag.textContent = '跳房子 ' + S.plateNext + '/' + (S.hopNeed || _L.hop || 0);
   else tag.textContent = S.bossDead ? '门已开' : '守塔人';
 
   $('wpTxt').textContent = S.wp ? S.wp.icon : '🗡️';
@@ -1475,6 +1904,9 @@ const HINTS = {
   fire:   ['火 符', '按 C 使用：前方扇形 −30，有方向，别站反了。'],
   safe:   ['安 全 屋', '站进来会回血，鬼进不来。蜡烛烧完就没了，省着用。'],
   guess:  ['猜 灯', '贴到鬼面前会弹红/绿，3 秒内选，选的时候不掉血。猜中它会叛变帮你打别的鬼 25 秒；猜错它更凶。'],
+  statue: ['木 头 人', '上面那只眼睛睁开时，你一动就会被发现（扣 14 血）。眼睛闭上再走。'],
+  hop:    ['跳 房 子', '石头压住了 2 号格，那一格不能踩——要跳过去。顺序 1→3→4，踩错退一格。'],
+  hidden: ['捉 迷 藏', '有些鬼一开始看不见，走近 2 格才现身。别乱冲。'],
   plate:  ['机 关 板', '按 1 → 2 → 3 的顺序踩，踩对了会变绿。踩错不会清零，只是不推进。'],
   soul:   ['魂 火', '带出塔就能在结算页买永久升级。死了只带一半，主动撤离可以全带走。'],
   stairs: ['楼 梯', '走上去下一层。没钥匙会把你推回来。']
@@ -1534,6 +1966,7 @@ const ENDING = {
 function end(reason){
   if(!S || S.over) return;
   S.over = true;
+  clearRunState();
 
   // ---- 魂火结算：主动撤离全带走，战死只留一半，通关翻倍
   const keep = reason === 'win' ? 1 : reason === 'retreat' ? 1 : CFG.SOUL_KEEP;
@@ -1550,7 +1983,8 @@ function end(reason){
   else if(reason === 'retreat') T = ['你 从 安 全 屋 出 去 了', '活 着 回 去 也 是 一 种 赢'];
   else {
     const by = S.lastHitBy;
-    T = by === 'light' ? ['红 灯 时 你 动 了', '魂 火 只 带 回 一 半']
+    T = by === 'statue' ? ['木 头 人 睁 眼 时 你 动 了', '魂 火 只 带 回 一 半']
+      : by === 'light' ? ['红 灯 时 你 动 了', '魂 火 只 带 回 一 半']
       : by === 'plate' ? ['你 踩 错 了 机 关', '魂 火 只 带 回 一 半']
       : ['你 被 鬼 抓 住 了', '魂 火 只 带 回 一 半'];
   }
@@ -1612,6 +2046,7 @@ function frame(t){
     collectInput();
     updatePlayer(dt);
     updateGuess(dt);
+    updateStatue(dt);
     updateWave(dt);
     updateGhosts(dt);
     updateFx(dt);
@@ -1628,7 +2063,12 @@ function fit(){
 }
 window.addEventListener('resize', fit);
 fit();
-newRun();
+$('introStart').onclick = () => { newRun(); };
+$('introResume').onclick = () => { resumeRun(); };
+(function boot(){
+  if(loadRunState()) $('introResume').classList.remove('hidden');
+  $('intro').classList.remove('hidden');
+})();
 requestAnimationFrame(frame);
 
 /* 调试 / 模拟 */
@@ -1637,6 +2077,7 @@ function step(dt){
   collectInput();
   updatePlayer(dt);
   updateGuess(dt);
+  updateStatue(dt);
   updateWave(dt);
   updateGhosts(dt);
   updateFx(dt);
@@ -1644,13 +2085,36 @@ function step(dt){
 window.__GAME = {
   get S(){ return S; }, get P(){ return P; }, get ghosts(){ return ghosts; }, get meta(){ return META; },
   get items(){ return items; }, get map(){ return map; }, get safe(){ return safe; },
-  CFG, T, START, FATES, WEAPONS, LEVELS, newRun, swapWeapon, tryGuess, buy, step, doAttack, useItem, genFloor, openCells, bfsField, solidAt,
+  CFG, T, START, FATES, WEAPONS, LEVELS, hurt, newRun, resumeRun, saveRunState, clearRunState, loadRunState, swapWeapon, tryGuess, buy, step, doAttack, useItem, genFloor, openCells, bfsField, solidAt,
   stickVec, setGuard(v){ guardBtn = v; }, setKey(k, v){ KEY[k] = v; },
   get input(){ return INPUT; }, render
 };
 </script>
 </body>
 </html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
